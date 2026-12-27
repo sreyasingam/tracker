@@ -1,4 +1,5 @@
-<!doctype html><meta charset="utf-8"><title>Sreya’s 2027</title>
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>Sreya’s 2027</title>
 <meta name="claude:search" content="A cute personal life planner for 2027 with daily habits, calendar, notes, food, water, fitness, care, study and fun trackers. Pastel design with a side menu, week strip and a filling water glass.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
@@ -45,11 +46,10 @@ const F=['🥚 Eggs','🍠 Sweet potato','🌽 Sweet corn','🥑 Avocado','🥝 
 const SUP=['Vitamin B12','Vitamin D','Vitamin C'],W=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),cp=o=>JSON.parse(JSON.stringify(o));
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);
-let S={},col=null,ready=false,pend=[],q={},busy={},sel=iso(new Date()),mon=0;
-try{S=JSON.parse(localStorage.s27)||{}}catch(e){}
+let S={},col=true,ready=false,pend=[],q={},busy={},sel=iso(new Date()),mon=0;
 const get=k=>S[k]??DEF[k]??(k.startsWith('d-')||['events','plans'].includes(k)?{}:[]);
 const T=()=>iso(new Date()),day=(k=T())=>get('d-'+k);
-const cache=()=>{try{localStorage.s27=JSON.stringify(S)}catch(e){}};
+const cache=()=>{};
 function write(k){busy[k]=(busy[k]||0)+1;q[k]=(q[k]||Promise.resolve()).then(()=>col.doc(k).set({v:S[k]})).then(()=>$('#sync').textContent='',()=>$('#sync').textContent='Not synced, saved on this device').then(()=>busy[k]--)}
 function mut(k,fn){S[k]=fn(cp(get(k)));cache();if(ready)write(k);else if(col)pend.push([k,fn]);render()}
 const dmut=(fn,k=T())=>mut('d-'+k,d=>{d.t=d.t||{};fn(d);return d});
@@ -107,10 +107,6 @@ document.onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.add)addItem(e.target
 document.onchange=e=>{const{num:n,plan:p}=e.target.dataset,v=e.target.value;if(n)setTimeout(()=>dmut(d=>d[n]=+v));if(p)setTimeout(()=>mut('plans',o=>(o[p]=v,o)))};
 onhashchange=render;render();
 setInterval(()=>{if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))render()},6e4);
-(async()=>{const db=await window.claude?.use('db'),u=await window.claude?.use('user');if(!db||!u){$('#sync').textContent='Saving on this device only';return}
-col=db.collection('data/users/'+await u.id());
-col.onSnapshot(s=>{if(!ready&&s.metadata?.fromCache)return;s.docs.forEach(d=>{if(!busy[d.id])S[d.id]=cp(d.data().v)});
-if(!ready){ready=true;pend.forEach(([k,fn])=>{S[k]=fn(cp(get(k)));write(k)});pend=[]}cache();if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))render()})})();
 </script><style>
 :root,:root[data-theme=light]{--bg:#f4e8dc;--card:#fffaf4;--ink:#4a2e22;--soft:#8a6a58;--line:#e6cfbb;--pink:#a8623c;--pinkl:#f2d5c4;--mint:#c5d3ab;--butter:#f3dca6;--sky:#c9dcd6}
 
@@ -298,4 +294,26 @@ if('vd'in d&&v){vd=v>T()?T():v;setTimeout(render)}
 if('pd'in d&&v){pd=v>T()?T():v;setTimeout(render)}
 if('mg'in d)setTimeout(()=>mut('mgoal',()=>+v||2000))});
 render();
+</script><script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import{getFirestore,doc,onSnapshot,setDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+const app=initializeApp({apiKey:"AIzaSyDARdRrFQZLct-x9nm0Eywj_yMQ2-IH7Sw",authDomain:"tracker-c19cf.firebaseapp.com",projectId:"tracker-c19cf",storageBucket:"tracker-c19cf.firebasestorage.app",messagingSenderId:"114267344317",appId:"1:114267344317:web:06e616e9b24ffef01cd6d4",measurementId:"G-QKY3ZSVXFM"});
+const ref=doc(getFirestore(app),'tracker','data'),auth=getAuth(app),note=$('#sync');
+const SEED={"care":{"2026-12-21skincare":0},"d-2026-12-24":{"t":{"yoga":false}},"d-2026-12-27":{"mood":3,"sl":0,"st":0,"t":{"myday:✏️ Study session":false,"myday:🍎 Eat a fruit":false,"myday:🏃 Move my body":false,"myday:💧 3 L water":false,"myday:📖 Read 10 minutes":false,"said":false,"sup:Vitamin B12":false,"sup:Vitamin C":false,"sup:Vitamin D":false},"w":0}};
+const failed=e=>{note.textContent='Not saved: '+(e.code||e.message)};
+write=k=>setDoc(ref,{[k]:cp(S[k])},{merge:true}).then(()=>note.textContent='Synced ☁️',failed);
+const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+let stop;
+function listen(){stop?.();note.textContent='Loading your data…';
+stop=onSnapshot(ref,snap=>{
+if(!snap.exists()){if(!snap.metadata.fromCache)setDoc(ref,SEED,{merge:true}).catch(failed);return}
+S=snap.data();
+if(!ready){ready=true;const q=pend;pend=[];q.forEach(([k,fn])=>{S[k]=fn(cp(get(k)));write(k)});note.textContent='Synced ☁️'}
+if(!typing())render()},
+e=>{ready=false;if(e.code!=='permission-denied')return failed(e);
+note.innerHTML='<button>Sign in with Google</button>';note.firstChild.onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(failed)})}
+let first=true;
+onAuthStateChanged(auth,u=>{if(first||u)listen();first=false});
 </script>
+</html>
