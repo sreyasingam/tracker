@@ -296,6 +296,13 @@ if('vd'in d&&v){vd=v>T()?T():v;setTimeout(render)}
 if('pd'in d&&v){pd=v>T()?T():v;setTimeout(render)}
 if('mg'in d)setTimeout(()=>mut('mgoal',()=>+v||2000))});
 render();
+</script>
+<style>.cols>div{min-width:0}.cols span{display:block;position:relative}.cols i{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:70%}.cols i+i{width:36%}</style>
+<style>label.up:has([data-pic=gym]),label.up:has([data-pic=yoga]),img[alt="My gym inspiration"],img[alt="My yoga inspiration"],[data-a=nopic][data-k=gym],[data-a=nopic][data-k=yoga]{display:none}</style>
+<script>
+['fitness','food','study'].forEach(v=>{const old=V[v];V[v]=()=>old().replace(/alt="My (\w+) inspiration">/g,(m,k)=>m+`<p><button data-a="nopic" data-k="${k}">🗑️ Remove picture</button></p>`)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a=nopic]');if(b)mut('pic-'+b.dataset.k,()=>'')});
+render();
 </script><script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getFirestore,doc,onSnapshot,setDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
